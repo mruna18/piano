@@ -1,7 +1,8 @@
 import pygame
 
 pygame.init()
-pygame.mixer.init()
+# Slightly larger buffer reduces crackle when many notes start/stop (Windows / pygame mixer).
+pygame.mixer.init(frequency=44100, size=-16, channels=2, buffer=1024)
 
 SCREEN_W, SCREEN_H = 900, 480
 KEY_TOP = 128
@@ -102,12 +103,16 @@ def main():
             if event.type == pygame.QUIT:
                 running = False
             elif event.type == pygame.KEYDOWN:
+                if getattr(event, "repeat", False):
+                    continue
                 k = pygame.key.name(event.key)
                 if k in sounds:
                     pressed.add(k)
                     sounds[k].play()
             elif event.type == pygame.KEYUP:
                 k = pygame.key.name(event.key)
+                if k in sounds:
+                    sounds[k].fadeout(55)
                 pressed.discard(k)
 
         # Background
@@ -164,7 +169,7 @@ def main():
         # Footer
         foot_y = KEY_TOP + KEY_H + 20
         hint = font_small.render(
-            "White keys: A S D F G H J   ·   Black: W E  T Y U   ·   Close window to quit",
+            "White: A S D F G H J  ·  Black: W E  T Y U  ·  Release key to stop note  ·  Close to quit",
             True,
             TEXT_MUTED,
         )
